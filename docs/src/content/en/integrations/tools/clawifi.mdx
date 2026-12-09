@@ -1,0 +1,109 @@
+---
+title: "Clawifi | Tools"
+description: "Use Clawifi with Mastra so agents can search the web, read pages and PDFs, and get back only the passages that answer a question, with sources."
+packages:
+  - '@mastra/core'
+  - '@mastra/mcp'
+---
+
+import Steps from "@site/src/components/Steps";
+import StepItem from "@site/src/components/StepItem";
+
+# Clawifi
+
+Clawifi is a web search and page-reading service for AI agents, served as a hosted MCP server. In this guide, you will connect Clawifi to a Mastra agent with `MCPClient`, so the agent can search the web, read pages and PDFs, and cite its sources.
+
+## Prerequisites
+
+- Node.js `v22.13.0` or later installed
+- An API key from a supported [Model Provider](/models)
+- An existing Mastra project. Follow [Get started](/docs) to create one.
+- Optional: a Clawifi API key (create one at [clawifi.dev/signup](https://clawifi.dev/signup)). Without a key, four tools still run: `search_free`, `fetch_url`, `scrape_url` and `map_site`.
+
+## Installation
+
+```bash npm2yarn
+npm install @mastra/mcp
+```
+
+## Configure environment variables
+
+Skip this step to use the four keyless tools.
+
+```bash title=".env"
+CLAWIFI_API_KEY=your-api-key
+```
+
+## Connect Clawifi
+
+<Steps>
+  <StepItem>
+    Create `src/mastra/mcp/clawifi.ts`:
+
+    ```ts title="src/mastra/mcp/clawifi.ts"
+    import { MCPClient } from '@mastra/mcp'
+
+    const key = process.env.CLAWIFI_API_KEY
+
+    export const clawifi = new MCPClient({
+      servers: {
+        clawifi: {
+          url: new URL('https://api.clawifi.dev/mcp'),
+          ...(key ? { requestInit: { headers: { Authorization: `Bearer ${key}` } } } : {}),
+        },
+      },
+    })
+    ```
+  </StepItem>
+
+  <StepItem>
+    Create a new agent at `src/mastra/agents/web-agent.ts`:
+
+    ```ts title="src/mastra/agents/web-agent.ts"
+    import { Agent } from '@mastra/core/agent'
+    import { clawifi } from '../mcp/clawifi'
+
+    export const webAgent = new Agent({
+      id: 'web-agent',
+      name: 'Web Agent',
+      instructions: 'Search the web and read pages with the Clawifi tools. Answer with the source links.',
+      model: '__GATEWAY_OPENAI_MODEL__',
+      tools: await clawifi.listTools(),
+    })
+    ```
+  </StepItem>
+
+  <StepItem>
+    Register the agent in `src/mastra/index.ts`:
+
+    ```ts title="src/mastra/index.ts" {2, 5}
+    import { Mastra } from '@mastra/core'
+    import { webAgent } from './agents/web-agent'
+
+    export const mastra = new Mastra({
+      agents: { webAgent },
+    })
+    ```
+  </StepItem>
+</Steps>
+
+The tools arrive named by server, for example `clawifi_search_free`, `clawifi_fetch_url` and `clawifi_scrape_url`. Pass a `query` to `scrape_url` to get back only the passages that answer it.
+
+## Test in Studio
+
+Run the dev server and open [Studio](/docs/studio/overview):
+
+```bash
+mastra dev
+```
+
+In Studio, open the **Web Agent** and try:
+
+- "Search for this week's Mastra release notes and list the breaking changes with links."
+- "Read https://mastra.ai/docs/connections/mcp and return only the passages about authentication."
+
+## Related
+
+- [Clawifi for Mastra](https://clawifi.dev/for/mastra)
+- [Clawifi MCP tools](https://clawifi.dev/docs/mcp-tools)
+- [MCP in Mastra](/docs/connections/mcp)

@@ -769,6 +769,12 @@ const sidebars = {
         },
         {
           type: 'doc',
+          id: 'tools/clawifi',
+          label: 'Clawifi',
+          customProps: { icon: '/img/integrations/clawifi.svg', customCSS: 'dark:invert' },
+        },
+        {
+          type: 'doc',
           id: 'tools/exa',
           label: 'Exa',
           customProps: { icon: 'https://app.nango.dev/images/template-logos/exa.svg' },
